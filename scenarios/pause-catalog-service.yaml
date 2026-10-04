@@ -1,0 +1,20 @@
+id: pause-catalog-service
+name: catalog-service hangs (frozen process)
+description: >
+  catalog-service's container is paused: it keeps accepting TCP connections
+  at the kernel level but never answers. delivery-service's 2s catalog
+  timeout fires on every playback request.
+fault_type: DependencyTimeout
+ground_truth_service: catalog-service
+ground_truth_description: >
+  catalog-service's container is frozen (docker pause) — no CPU, no
+  responses, connections hang until the caller's timeout.
+expected_symptoms:
+  - delivery-service playback requests fail with 502/503 after ~2s (catalog timeout)
+  - no new catalog-service server spans or log lines while the fault is live
+  - catalog-service request rate drops to zero; its metrics endpoint stops responding
+duration_seconds: 180
+faults:
+  - kind: docker
+    target: catalog-service
+    action: pause

@@ -1,0 +1,20 @@
+id: cpu-throttle-transcoding-worker
+name: transcoding worker CPU starvation
+description: >
+  transcoding-service-worker is capped at 0.25 CPU cores. FFmpeg encodes
+  take several times longer; jobs still succeed, just slowly.
+fault_type: ResourceExhaustion
+ground_truth_service: transcoding-service
+ground_truth_description: >
+  transcoding-service-worker limited to 0.25 CPUs (docker update
+  --cpus 0.25) while encoding.
+expected_symptoms:
+  - transcoding job duration rises sharply; time from upload to "ready" grows
+  - container CPU pinned at the 0.25-core cap with throttling
+  - no errors — jobs complete late
+duration_seconds: 300
+faults:
+  - kind: docker
+    target: transcoding-service-worker
+    action: limit
+    cpus: 0.25

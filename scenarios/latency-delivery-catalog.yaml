@@ -1,0 +1,27 @@
+id: latency-delivery-catalog
+name: Latency on the delivery -> catalog call
+description: >
+  catalog-service responds slowly to delivery-service. The added delay is
+  below delivery-service's 2s catalog timeout, so playback requests succeed
+  but are slow — a degradation, not an outage.
+fault_type: Latency
+ground_truth_service: catalog-service
+ground_truth_description: >
+  Added ~1500ms (+/-300ms jitter) of latency on every response from
+  catalog-service to delivery-service.
+expected_symptoms:
+  - p95 latency of GET /content/{upload_id}/playback on delivery-service rises to ~1.5s+
+  - the httpx client span delivery-service -> catalog-service dominates playback traces
+  - catalog-service's own server-side latency and error rate stay normal
+duration_seconds: 300
+faults:
+  - kind: toxiproxy
+    proxy: catalog-service
+    toxic:
+      name: latency-delivery-catalog
+      type: latency
+      stream: downstream
+      toxicity: 1.0
+      attributes:
+        latency: 1500
+        jitter: 300

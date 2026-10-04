@@ -1,0 +1,21 @@
+id: memory-limit-transcoding-worker
+name: transcoding worker memory exhaustion (OOM)
+description: >
+  transcoding-service-worker is capped at 64 MiB of memory. FFmpeg encodes
+  exceed it and the container is OOM-killed, then restarted by compose's
+  restart policy — a crash loop while a job is in flight.
+fault_type: ResourceExhaustion
+ground_truth_service: transcoding-service
+ground_truth_description: >
+  transcoding-service-worker limited to 64m (docker update --memory 64m
+  --memory-swap 64m), causing OOM kills during encodes.
+expected_symptoms:
+  - transcoding-service-worker restarts repeatedly (exit code 137, OOMKilled)
+  - jobs are redelivered by SQS and eventually land in the DLQ
+  - catalog entries stay "processing" or flip to "failed"
+duration_seconds: 300
+faults:
+  - kind: docker
+    target: transcoding-service-worker
+    action: limit
+    memory: 64m

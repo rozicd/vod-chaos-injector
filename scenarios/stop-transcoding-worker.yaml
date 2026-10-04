@@ -1,0 +1,23 @@
+id: stop-transcoding-worker
+name: transcoding worker stopped (silent failure, cascades)
+description: >
+  transcoding-service-worker is stopped. Uploads still succeed and
+  catalog entries are created, but no transcoding job is consumed, so
+  entries stay "processing" and no completion notification is ever sent.
+  No component logs an error — the failure is the absence of events.
+fault_type: CascadingFailure
+ground_truth_service: transcoding-service
+ground_truth_description: >
+  transcoding-service-worker container stopped (docker stop). Jobs pile up
+  on the transcoding-jobs SQS queue; catalog-service and
+  notification-service starve for transcoding-completed events.
+expected_symptoms:
+  - transcoding-jobs queue depth grows; no transcoding-service-worker logs
+  - new catalog entries never leave availability_status "processing"
+  - notification-service-worker receives no transcoding events; notifications_sent_total flat
+  - upload-service and catalog-service report no errors
+duration_seconds: 300
+faults:
+  - kind: docker
+    target: transcoding-service-worker
+    action: stop
