@@ -1,0 +1,29 @@
+id: reset-delivery-catalog
+name: Connection resets on the delivery -> catalog call
+description: >
+  Every connection from delivery-service to catalog-service is reset by the
+  network path, so each playback lookup fails instantly. catalog-service
+  itself stays up, healthy and scraped — the failure is visible only on the
+  delivery side, and fast (unlike the 2s hang in the timeout scenarios).
+fault_type: ErrorRate
+ground_truth_service: catalog-service
+ground_truth_description: >
+  Toxiproxy reset_peer toxic (toxicity 1.0) on the delivery-service ->
+  catalog-service path: connections are reset immediately. (A partial rate
+  can't be done here: Toxiproxy rolls toxicity per connection, and
+  delivery's HTTP client reuses one pooled connection.)
+expected_symptoms:
+  - delivery-service playback requests fail with 5xx almost immediately
+  - delivery-service's catalog client spans show connection-reset errors
+  - catalog-service's own error rate and latency stay normal and it stays up
+duration_seconds: 180
+faults:
+  - kind: toxiproxy
+    proxy: catalog-service
+    toxic:
+      name: reset-delivery-catalog
+      type: reset_peer
+      stream: downstream
+      toxicity: 1.0
+      attributes:
+        timeout: 0

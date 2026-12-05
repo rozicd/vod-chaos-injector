@@ -1,0 +1,20 @@
+id: cpu-throttle-catalog-service
+name: catalog-service CPU starvation
+description: >
+  catalog-service is capped at 0.01 CPU cores. Requests still succeed but
+  every handler runs far slower, so delivery-service's playback lookups get
+  slow with no errors anywhere.
+fault_type: ResourceExhaustion
+ground_truth_service: catalog-service
+ground_truth_description: >
+  catalog-service container limited to 0.01 CPUs (docker update --cpus 0.01).
+expected_symptoms:
+  - catalog-service's own request latency rises sharply
+  - delivery-service playback latency rises with it
+  - catalog-service stays up and returns no errors
+duration_seconds: 300
+faults:
+  - kind: docker
+    target: catalog-service
+    action: limit
+    cpus: 0.01

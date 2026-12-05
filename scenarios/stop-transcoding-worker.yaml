@@ -16,6 +16,7 @@ expected_symptoms:
   - new catalog entries never leave availability_status "processing"
   - notification-service-worker receives no transcoding events; notifications_sent_total flat
   - upload-service and catalog-service report no errors
+exclude_from_evaluation: "Dropped from the evaluation set: a direct-evidence case that the other worker/service-down scenarios already cover. Kept for manual runs."
 duration_seconds: 300
 faults:
   - kind: docker

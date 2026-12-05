@@ -1,0 +1,24 @@
+id: cpu-throttle-localstack
+name: LocalStack CPU starvation
+description: >
+  The LocalStack container is capped at 0.05 CPU cores. Every AWS API call
+  from every service (S3, DynamoDB, SQS, SNS) is served slowly, but nothing
+  is down or erroring at the source: the symptom is latency spread across
+  several application services, while the cause is the shared dependency
+  they all call.
+fault_type: ResourceExhaustion
+ground_truth_service: localstack
+ground_truth_description: >
+  localstack container limited to 0.05 CPUs (docker update --cpus 0.05).
+  Reverted by restoring unlimited CPU.
+expected_symptoms:
+  - request latency rises on several services at once (catalog-service, upload-service, delivery-service via catalog)
+  - catalog-service's DynamoDB calls and upload-service's S3 calls are slow in traces
+  - workers poll and process jobs slowly
+  - all application metrics endpoints stay up (up == 1) and no service restarts
+duration_seconds: 300
+faults:
+  - kind: docker
+    target: localstack
+    action: limit
+    cpus: 0.05

@@ -13,6 +13,7 @@ expected_symptoms:
   - delivery-service playback requests fail with 502/503 after ~2s (catalog timeout)
   - no new catalog-service server spans or log lines while the fault is live
   - catalog-service request rate drops to zero; its metrics endpoint stops responding
+exclude_from_evaluation: "Dropped from the evaluation set: near-duplicate of timeout-delivery-catalog (same symptom, same ground truth) and a direct-evidence case. Kept for manual runs."
 duration_seconds: 180
 faults:
   - kind: docker

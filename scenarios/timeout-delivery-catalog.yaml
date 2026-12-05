@@ -1,0 +1,27 @@
+id: timeout-delivery-catalog
+name: delivery -> catalog calls hang (network path)
+description: >
+  Responses from catalog-service to delivery-service never arrive, so every
+  call runs into delivery-service's 2s catalog timeout. Unlike pausing the
+  container, catalog-service stays up and answers everything else (Prometheus
+  scrapes, other callers) — the fault is visible only on the delivery side.
+fault_type: DependencyTimeout
+ground_truth_service: catalog-service
+ground_truth_description: >
+  Toxiproxy timeout toxic on the delivery-service -> catalog-service path:
+  connections are accepted and then silently stalled.
+expected_symptoms:
+  - delivery-service playback requests fail with 502/503 after ~2s
+  - the delivery-service -> catalog-service client span ends at the 2s timeout
+  - catalog-service shows no errors, normal latency, and keeps being scraped (up == 1)
+duration_seconds: 180
+faults:
+  - kind: toxiproxy
+    proxy: catalog-service
+    toxic:
+      name: timeout-delivery-catalog
+      type: timeout
+      stream: downstream
+      toxicity: 1.0
+      attributes:
+        timeout: 0

@@ -74,6 +74,11 @@ class Scenario(BaseModel):
     # judge explanations, never shown to the agent.
     expected_symptoms: list[str] = Field(default_factory=list)
     duration_seconds: float
+    # Set (with the reason) when the fault produces no symptom the generic alert
+    # rules can see, so no investigation would ever start. `chaos-eval --scenarios
+    # all` skips these; they still run through the injector API and can be named
+    # explicitly.
+    exclude_from_evaluation: str | None = None
     # Applied in order, reverted in reverse order.
     faults: list[Fault] = Field(min_length=1)
 

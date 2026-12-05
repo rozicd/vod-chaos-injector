@@ -1,0 +1,20 @@
+id: pause-upload-service
+name: upload-service hangs (frozen process)
+description: >
+  upload-service's container is paused: connections hang and no upload is
+  ever accepted. Nothing downstream is wrong — no new events are produced,
+  so catalog/transcoding/notification just go quiet.
+fault_type: DependencyTimeout
+ground_truth_service: upload-service
+ground_truth_description: >
+  upload-service container frozen (docker pause) — no responses, no events
+  published.
+expected_symptoms:
+  - upload requests hang until the client gives up
+  - upload-service metrics endpoint stops responding (up == 0)
+  - no new upload.created events; downstream services are healthy but idle
+duration_seconds: 180
+faults:
+  - kind: docker
+    target: upload-service
+    action: pause

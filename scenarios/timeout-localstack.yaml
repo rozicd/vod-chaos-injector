@@ -1,0 +1,29 @@
+id: timeout-localstack
+name: LocalStack responses never arrive (network path)
+description: >
+  Responses from LocalStack to every service never arrive: connections are
+  accepted and then stalled until each client's timeout. Unlike pausing the
+  container, LocalStack itself stays up and healthy; the fault is visible
+  only on the callers' side, as errors and hangs on every request that
+  touches storage, tables or queues.
+fault_type: DependencyTimeout
+ground_truth_service: localstack
+ground_truth_description: >
+  Toxiproxy timeout toxic on the shared localstack proxy (all services'
+  AWS-API traffic): connections are accepted, then silently stalled.
+expected_symptoms:
+  - several services return 5xx or hang on requests that touch storage/queues (catalog, upload, delivery via catalog)
+  - workers log AWS timeouts / connection errors while polling
+  - all application metrics endpoints stay up (up == 1)
+  - localstack's own container is healthy
+duration_seconds: 180
+faults:
+  - kind: toxiproxy
+    proxy: localstack
+    toxic:
+      name: timeout-localstack
+      type: timeout
+      stream: downstream
+      toxicity: 1.0
+      attributes:
+        timeout: 0

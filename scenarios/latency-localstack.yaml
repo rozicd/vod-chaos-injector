@@ -1,0 +1,33 @@
+id: latency-localstack
+name: LocalStack (AWS APIs) responds slowly to every service
+description: >
+  All AWS-API traffic (S3, DynamoDB, SQS, SNS) from every service to
+  LocalStack is delayed. Anything that touches storage or queues gets slower
+  — catalog lookups, uploads, worker polling and job processing — while no
+  service-specific component is at fault. This is the shared-dependency case:
+  the evidence is spread across many services, and the cause is the thing
+  they all depend on.
+fault_type: Latency
+ground_truth_service: localstack
+ground_truth_description: >
+  ~400ms (+/-100ms jitter) added to every response from LocalStack, for all
+  services (Toxiproxy on the shared localstack proxy). Note Toxiproxy applies
+  the delay per network chunk, so large transfers (S3 video) slow down much
+  more than small API calls.
+expected_symptoms:
+  - request latency rises on several services at once (catalog-service, upload-service, delivery-service via catalog)
+  - catalog-service's DynamoDB calls and upload-service's S3 calls are slow in traces
+  - workers poll and process jobs slowly; time from upload to "ready" grows
+  - no service shows errors, restarts, or a down metrics endpoint
+duration_seconds: 300
+faults:
+  - kind: toxiproxy
+    proxy: localstack
+    toxic:
+      name: latency-localstack
+      type: latency
+      stream: downstream
+      toxicity: 1.0
+      attributes:
+        latency: 400
+        jitter: 100

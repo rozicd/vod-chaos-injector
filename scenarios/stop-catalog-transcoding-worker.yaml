@@ -1,0 +1,21 @@
+id: stop-catalog-transcoding-worker
+name: catalog's transcoding-event worker stopped
+description: >
+  catalog-service-transcoding-worker is stopped. Transcoding still finishes
+  and completion events are published, but catalog-service never consumes
+  them, so entries stay "processing" forever and delivery refuses playback
+  of content that is actually ready. Nothing logs an error.
+fault_type: CascadingFailure
+ground_truth_service: catalog-service
+ground_truth_description: >
+  catalog-service-transcoding-worker container stopped (docker stop); the
+  catalog-service-transcoding-events queue fills up unconsumed.
+expected_symptoms:
+  - catalog entries never leave availability_status "processing" although transcoding succeeded
+  - delivery-service playback is refused for finished content
+  - transcoding-service shows successful jobs and published events; notification-service still notifies
+duration_seconds: 300
+faults:
+  - kind: docker
+    target: catalog-service-transcoding-worker
+    action: stop

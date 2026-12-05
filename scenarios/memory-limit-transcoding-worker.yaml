@@ -14,6 +14,7 @@ expected_symptoms:
   - jobs are redelivered by SQS and eventually land in the DLQ
   - catalog entries stay "processing" or flip to "failed"
 duration_seconds: 300
+exclude_from_evaluation: "Not detectable: the worker is idle between jobs and no OOM kill was observed, so no alert ever fires."
 faults:
   - kind: docker
     target: transcoding-service-worker

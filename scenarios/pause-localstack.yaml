@@ -1,0 +1,23 @@
+id: pause-localstack
+name: LocalStack (AWS APIs) hangs for every service
+description: >
+  The LocalStack container is paused: every AWS API call from every service
+  hangs until the client's timeout. Storage, tables, queues and topics are all
+  unreachable at once, while every application service is still running and
+  scraped. Services fail in different ways (5xx on request paths, silent
+  stalls in workers), but share one cause.
+fault_type: DependencyTimeout
+ground_truth_service: localstack
+ground_truth_description: >
+  localstack container frozen (docker pause) — S3, DynamoDB, SQS and SNS all
+  stop responding. No data is lost; everything resumes on revert.
+expected_symptoms:
+  - several services return 5xx or hang on requests that touch storage/queues (catalog, upload, delivery via catalog)
+  - workers log AWS timeouts / connection errors while polling
+  - all application metrics endpoints stay up (up == 1) — the services themselves are fine
+  - no service-specific change (no restarts, no deploy) explains the pattern
+duration_seconds: 120
+faults:
+  - kind: docker
+    target: localstack
+    action: pause
