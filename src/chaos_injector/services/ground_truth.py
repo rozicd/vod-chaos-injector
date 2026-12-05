@@ -60,9 +60,9 @@ def list_runs() -> list[Run]:
         elif run_id in runs:
             run = runs[run_id]
             if event == "injected":
-                run.injected_at = record["timestamp"]
+                run.injected_at = datetime.fromisoformat(record["timestamp"])
             elif event == "reverted":
-                run.reverted_at = record["timestamp"]
+                run.reverted_at = datetime.fromisoformat(record["timestamp"])
                 run.status = RunStatus(record["status"])
                 run.error = record.get("error")
     return list(runs.values())

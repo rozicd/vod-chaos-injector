@@ -12,3 +12,6 @@ wheels/
 # Local env overrides
 .env
 
+
+# Evaluation results (local experiment output)
+results/
