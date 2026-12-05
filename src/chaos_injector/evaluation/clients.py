@@ -78,3 +78,19 @@ def active_alert_count(cfg: EvalConfig) -> int:
     with _client() as c:
         alerts = c.get(f"{cfg.alertmanager_url}/api/v2/alerts", params={"active": "true"}).raise_for_status().json()
     return len(alerts)
+
+
+def get_detector(cfg: EvalConfig) -> dict:
+    with _client() as c:
+        response = c.get(f"{cfg.agent_url}/detector")
+    if response.status_code == 404:
+        raise EvaluationError("agent-service has no /detector endpoint — rebuild it (docker compose up -d --build agent-service)")
+    return response.raise_for_status().json()
+
+
+def set_detector(cfg: EvalConfig, mode: str) -> dict:
+    with _client() as c:
+        response = c.put(f"{cfg.agent_url}/detector", json={"mode": mode})
+    if response.status_code != 200:
+        raise EvaluationError(f"could not set detector mode {mode!r}: {response.status_code} {response.text}")
+    return response.json()

@@ -220,3 +220,47 @@ def test_worker_answer_is_credited_to_the_owning_service():
         row = score_variant(scenario=scenario, injected_at=INJECTED, variant="kg_on", investigation=inv)
         assert row["hit"] is expected, answer
         assert row["root_cause"] == answer  # the raw answer is kept
+
+
+# ---- detector dimension
+
+def test_rows_record_the_detector_and_what_triggered_the_investigation():
+    inv = {**investigation(True), "trigger": "polling"}
+    row = score_variant(scenario=SCENARIOS[0], injected_at=INJECTED, variant="kg_on", investigation=inv)
+    assert row["trigger"] == "polling"
+    assert score_variant(scenario=SCENARIOS[0], injected_at=INJECTED, variant="kg_on", investigation=None)["trigger"] is None
+
+
+def test_summary_separates_detectors_and_treats_old_rows_as_rule_based():
+    base = rows_for_report()[0]
+    old = {k: v for k, v in base.items() if k != "detector"}  # a row from before detectors existed
+    polling = {**base, "detector": "polling", "time_to_detect_s": 20.0}
+    summary = report.summarize([old, polling])
+    by_detector = {s["detector"]: s for s in summary if s["variant"] == base["variant"]}
+    assert set(by_detector) == {"rules", "polling"}
+    assert by_detector["polling"]["median_time_to_detect_s"] == 20.0
+
+
+@respx.mock
+def test_trial_rows_carry_the_configured_detector(cfg):
+    cfg.detector = "polling"
+    with respx.mock(assert_all_called=False) as mock:
+        mock_quiet_stack(cfg, mock)
+        mock.post(f"{cfg.injector_url}/scenarios/{SCENARIOS[0]['id']}/run").mock(
+            return_value=Response(202, json={"run_id": "r1"}))
+        mock.get(f"{cfg.injector_url}/runs/r1").mock(
+            return_value=Response(200, json={"status": "running", "injected_at": INJECTED}))
+        mock.post(f"{cfg.injector_url}/runs/r1/abort").mock(return_value=Response(200, json={}))
+        mock.get(f"{cfg.agent_url}/investigations").mock(return_value=Response(200, json=[]))
+        rows = run_trial(cfg, SCENARIOS, SCENARIOS[0], 1, sleep=lambda s: None)
+    assert {r["detector"] for r in rows} == {"polling"}
+
+
+def test_set_detector_explains_an_agent_without_the_endpoint(cfg):
+    from chaos_injector.evaluation import clients
+    from chaos_injector.evaluation.clients import EvaluationError
+
+    with respx.mock() as mock:
+        mock.get(f"{cfg.agent_url}/detector").mock(return_value=Response(404))
+        with pytest.raises(EvaluationError, match="rebuild"):
+            clients.get_detector(cfg)

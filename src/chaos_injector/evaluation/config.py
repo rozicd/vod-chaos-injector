@@ -18,6 +18,10 @@ class EvalConfig:
     # Which ablation variants the agent runs per alert. Must match the agent's
     # ALERT_INVESTIGATION_VARIANTS — the runner waits for exactly these.
     variants: list[str] = field(default_factory=lambda: ["kg_off", "kg_on"])
+    # What wakes the agent: "rules" (Prometheus alerts), "polling" (its own
+    # statistical detector) or "both". The runner sets it on the agent before
+    # the first trial and restores the previous mode afterwards.
+    detector: str = "rules"
     # none | leave-one-out | leave-cause-out — see evaluation/kg.py
     kg_history: str = "leave-one-out"
 

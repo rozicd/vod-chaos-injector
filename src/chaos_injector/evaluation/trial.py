@@ -107,6 +107,7 @@ def run_trial(
                 "repeat": repeat,
                 "fault_type": scenario["fault_type"],
                 "ground_truth_service": scenario["ground_truth_service"],
+                "detector": cfg.detector,
                 "kg_history": cfg.kg_history,
                 "kg_incidents_seeded": seeded,
                 "injection_run_id": run_id,

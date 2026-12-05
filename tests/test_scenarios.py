@@ -20,14 +20,12 @@ def test_shipped_scenarios_blame_a_known_service():
         assert s.ground_truth_service in known, s.id
 
 
-def test_undetectable_scenarios_are_excluded_from_evaluation_with_a_reason():
+def test_only_deliberately_dropped_scenarios_are_excluded_from_evaluation():
     scenarios = load_scenarios()
     excluded = {i for i, s in scenarios.items() if s.exclude_from_evaluation}
-    assert {"memory-limit-transcoding-worker", "cpu-throttle-transcoding-worker"} <= excluded
-    assert all(
-        scenarios[i].exclude_from_evaluation.startswith(("Not detectable", "Dropped from the evaluation set"))
-        for i in excluded
-    )
-    assert {"pause-catalog-service", "stop-transcoding-worker"} <= excluded
-    assert not {"cpu-throttle-localstack", "timeout-localstack"} & excluded
+    # Dropped as near-duplicates / direct-evidence cases, not because they are undetectable.
+    assert excluded == {"pause-catalog-service", "stop-transcoding-worker"}
+    assert all(scenarios[i].exclude_from_evaluation.startswith("Dropped from the evaluation set") for i in excluded)
+    # The two resource faults became detectable once cAdvisor metrics existed (CPU throttling / OOM kills).
+    assert not {"cpu-throttle-transcoding-worker", "memory-limit-transcoding-worker"} & excluded
     assert len(excluded) < len(scenarios)  # the rest stay in the evaluation set

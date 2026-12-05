@@ -35,15 +35,17 @@ def summarize(rows: list[dict], by_scenario: bool = False) -> list[dict]:
     before injection)."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for r in rows:
-        groups[(r["scenario_id"] if by_scenario else "ALL", r["variant"])].append(r)
+        # Rows from before detectors could be chosen were all rule-based.
+        groups[(r["scenario_id"] if by_scenario else "ALL", r.get("detector", "rules"), r["variant"])].append(r)
     out = []
-    for (scenario, variant), all_rs in sorted(groups.items()):
+    for (scenario, detector, variant), all_rs in sorted(groups.items()):
         rs = [r for r in all_rs if r.get("status") != "error"]
         errors = len(all_rs) - len(rs)
         detected = [r for r in rs if r["detected"]]
         out.append(
             {
                 "scenario": scenario,
+                "detector": detector,
                 "variant": variant,
                 "trials": len(rs),
                 "errors": errors,

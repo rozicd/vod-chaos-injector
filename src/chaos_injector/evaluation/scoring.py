@@ -34,6 +34,7 @@ def score_variant(*, scenario: dict, injected_at: str, variant: str, investigati
     row = {
         "variant": variant,
         "detected": investigation is not None,
+        "trigger": None,  # what started the investigation: "alertmanager" | "polling"
         "alert_started_at": None,
         "time_to_detect_s": None,
         "investigation_started_at": None,
@@ -63,6 +64,7 @@ def score_variant(*, scenario: dict, injected_at: str, variant: str, investigati
 
     row.update(
         alert_started_at=alert_at.isoformat() if alert_at else None,
+        trigger=investigation.get("trigger"),
         investigation_started_at=started.isoformat(),
         status=investigation["status"],
         root_cause=root_cause,

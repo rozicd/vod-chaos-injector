@@ -13,7 +13,6 @@ expected_symptoms:
   - container CPU pinned at the 0.25-core cap with throttling
   - no errors — jobs complete late
 duration_seconds: 300
-exclude_from_evaluation: "Not detectable: a slowed worker has no HTTP symptom and no queue or container metrics are exported, so no alert ever fires."
 faults:
   - kind: docker
     target: transcoding-service-worker

@@ -23,11 +23,14 @@ def _run(args: argparse.Namespace) -> int:
         kg_url=args.kg_url,
         alertmanager_url=args.alertmanager_url,
         variants=[v.strip() for v in args.variants.split(",")],
+        detector=args.detector,
         kg_history=args.kg_history,
         baseline_seconds=args.baseline_seconds,
         detect_timeout_seconds=args.detect_timeout,
         workload_enabled=not args.no_workload,
     )
+    if args.settle_seconds is not None:
+        cfg.settle_seconds = args.settle_seconds
     clients.check_ready(cfg)
     scenarios = clients.list_scenarios(cfg)
     by_id = {s["id"]: s for s in scenarios}
@@ -51,7 +54,8 @@ def _run(args: argparse.Namespace) -> int:
     print(
         f"{len(trials)} trials x {len(cfg.variants)} variants = {investigations} investigations "
         f"(up to {investigations * _MAX_LLM_CALLS_PER_INVESTIGATION} LLM calls), kg_history={cfg.kg_history}, "
-        f"shuffle seed={seed}\nThis resets the knowledge graph's incident store before every trial."
+        f"detector={cfg.detector}, shuffle seed={seed}\n"
+        "This resets the knowledge graph's incident store before every trial."
     )
     if not args.yes and input("Proceed? [y/N] ").strip().lower() != "y":
         return 1
@@ -59,6 +63,16 @@ def _run(args: argparse.Namespace) -> int:
     out = Path(args.out or f"results/eval-{datetime.now():%Y%m%d-%H%M%S}.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
     print(f"writing {out}")
+    previous_mode = clients.get_detector(cfg)["mode"]
+    clients.set_detector(cfg, cfg.detector)
+    print(f"agent detector mode: {previous_mode} -> {cfg.detector}")
+    try:
+        return _run_trials(cfg, scenarios, trials, out)
+    finally:
+        clients.set_detector(cfg, previous_mode)  # leave the agent as we found it
+
+
+def _run_trials(cfg: EvalConfig, scenarios: list[dict], trials: list, out: Path) -> int:
     for n, (scenario, repeat) in enumerate(trials, 1):
         print(f"[{n}/{len(trials)}] {scenario['id']} (repeat {repeat}) ...", flush=True)
         try:
@@ -105,6 +119,18 @@ def main() -> int:
     run.add_argument("--scenarios", default="all", help="'all' or comma-separated scenario ids")
     run.add_argument("--repeats", type=int, default=1)
     run.add_argument("--variants", default="kg_off,kg_on", help="must match the agent's ALERT_INVESTIGATION_VARIANTS")
+    run.add_argument(
+        "--detector",
+        choices=("rules", "polling", "both"),
+        default="rules",
+        help="what wakes the agent: Prometheus alert rules, its own polling detector, or either (default rules)",
+    )
+    run.add_argument(
+        "--settle-seconds",
+        type=float,
+        help="extra quiet time between trials (default 20); raise it with --detector polling so the "
+        "previous fault leaves the detector's baseline window",
+    )
     run.add_argument("--kg-history", choices=kg.MODES, default="leave-one-out")
     run.add_argument("--out", help="results JSONL path (default results/eval-<timestamp>.jsonl)")
     run.add_argument("--baseline-seconds", type=float, default=30)
